@@ -1,7 +1,7 @@
 from app import app
 from models import db
 from models.user import User
-
+from werkzeug.security import generate_password_hash
 
 with app.app_context():
     db.create_all()
@@ -11,7 +11,7 @@ with app.app_context():
     if admin is None:
         admin = User(
             email="admin@placement.com",
-            password="admin123",
+            password=generate_password_hash("admin123"),
             role="admin"
         )
 
