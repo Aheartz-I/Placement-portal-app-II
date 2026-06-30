@@ -124,6 +124,12 @@ def login():
     
 
     if user.role == "student":
+
+        if not user.is_active:
+            return jsonify({
+                "message": "Student account is deactivated"
+            }), 403
+        
         return jsonify({
             "message": "Student login successful",
             "dashboard": "student"
@@ -134,6 +140,11 @@ def login():
     if user.role == "company":
 
         company = Company.query.filter_by(user_id=user.id).first()
+
+        if company.is_blacklisted:
+            return jsonify({
+                "message": "Company account is blacklisted"
+            }), 403
 
         if not company.approval_status:
             return jsonify({
