@@ -29,5 +29,8 @@ class Application(db.Model):
 
     job_position = db.relationship("JobPosition", backref="applications")
 
+    interview_schedule = db.Column(db.String(255))
+
+    company_feedback = db.Column(db.Text)
     def __repr__(self):
         return f"<Application {self.id}>"

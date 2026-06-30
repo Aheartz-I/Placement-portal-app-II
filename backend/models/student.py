@@ -21,6 +21,10 @@ class Student(db.Model):
 
     skills = db.Column(db.Text)
 
+    education = db.Column(db.Text)
+
+    experience = db.Column(db.Text)
+    
     resume = db.Column(db.String(255))
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
