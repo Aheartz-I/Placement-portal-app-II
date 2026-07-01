@@ -49,6 +49,13 @@ def create_job():
         user_id=session.get("user_id")
     ).first()
 
+
+    if not company.approval_status:
+        return jsonify({
+            "message": "Company is not approved"
+        }), 403
+
+
     data = request.get_json()
 
     job = JobPosition(

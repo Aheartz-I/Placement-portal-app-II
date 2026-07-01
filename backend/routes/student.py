@@ -70,7 +70,15 @@ def view_jobs():
     if session.get("role") != "student":
         return jsonify({"message": "Unauthorized"}), 403
 
-    jobs = JobPosition.query.filter_by(status="Active").all()
+    jobs = (
+        JobPosition.query
+        .join(Company)
+        .filter(
+            JobPosition.status == "Active",
+            Company.approval_status == True
+        )
+        .all()
+    )
 
     job_list = []
 
@@ -100,6 +108,7 @@ def search_jobs():
 
     jobs = JobPosition.query.join(Company).filter(
         JobPosition.status == "Active",
+        Company.approval_status == True,
         or_(
             JobPosition.title.ilike(f"%{keyword}%"),
             JobPosition.skills_required.ilike(f"%{keyword}%"),
@@ -135,6 +144,13 @@ def apply_job(job_id):
     ).first()
 
     job = JobPosition.query.get(job_id)
+
+    company = Company.query.get(job.company_id)
+
+    if not company.approval_status:
+        return jsonify({
+            "message": "This placement drive is not available."
+        }), 403
 
     if job is None:
         return jsonify({
