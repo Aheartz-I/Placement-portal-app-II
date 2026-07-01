@@ -198,3 +198,45 @@ def update_application(application_id):
     return jsonify({
         "message":"Application updated successfully"
     }),200
+
+
+
+
+@company_bp.route("/applications/<int:application_id>/status", methods=["PUT"])
+def update_application_status(application_id):
+
+    if session.get("role") != "company":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    application = Application.query.get(application_id)
+
+    if application is None:
+        return jsonify({"message": "Application not found"}), 404
+
+    data = request.get_json()
+
+    allowed_status = [
+        "Applied",
+        "Shortlisted",
+        "Interview",
+        "Offer",
+        "Rejected",
+        "Placed"
+    ]
+
+    status = data.get("status")
+
+    if status not in allowed_status:
+        return jsonify({"message": "Invalid status"}), 400
+
+    application.status = status
+
+    db.session.commit()
+
+    return jsonify({
+        "message": "Application status updated successfully"
+    }), 200
+
+
+
+
