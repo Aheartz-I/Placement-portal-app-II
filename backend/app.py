@@ -6,6 +6,8 @@ from routes.admin import admin_bp
 from routes.company import company_bp
 from routes.student import student_bp
 
+from tasks import test_task
+
 app = Flask(__name__)
 
 app.config.from_object(Config)
@@ -26,5 +28,24 @@ def home():
     return "Placement Portal Application V2"
 
 
+
+
+@app.route("/test-task")
+def run_test_task():
+
+    task = test_task.delay()
+
+    return{
+        "message": "Task submitted successfully",
+        "task_id": task.id
+    }, 200
+
+
+
+
 if __name__ == "__main__":
     app.run(debug=True)
+
+
+
+

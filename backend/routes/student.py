@@ -9,6 +9,9 @@ from flask import Blueprint, jsonify, session, request
 from models import db
 from sqlalchemy import or_
 
+from tasks import export_student_history
+
+
 student_bp = Blueprint("student", __name__)
 
 
@@ -210,3 +213,19 @@ def my_applications():
 
 
 
+@student_bp.route("/export", methods=["GET"])
+def export_history():
+
+    if session.get("role") != "student":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    student = Student.query.filter_by(
+        user_id=session.get("user_id")
+    ).first()
+
+    task = export_student_history.delay(student.id)
+
+    return jsonify({
+        "message": "Export started successfully",
+        "task_id": task.id
+    }), 202

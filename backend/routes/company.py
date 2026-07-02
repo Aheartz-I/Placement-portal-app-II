@@ -7,6 +7,12 @@ from models.application import Application
 from flask import request
 from models import db
 
+from tasks import ( 
+    export_company_applications, 
+    generate_company_report,
+    send_interview_reminders
+)
+
 company_bp = Blueprint("company", __name__)
 
 @company_bp.route("/dashboard", methods=["GET"])
@@ -245,5 +251,55 @@ def update_application_status(application_id):
     }), 200
 
 
+@company_bp.route("/export", methods=["GET"])
+def export_applications():
+
+    if session.get("role") != "company":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    company = Company.query.filter_by(
+        user_id=session.get("user_id")
+    ).first()
+
+    task = export_company_applications.delay(company.id)
+
+    return jsonify({
+        "message": "Export started successfully",
+        "task_id": task.id
+    }), 202
 
 
+
+
+@company_bp.route("/report", methods=["GET"])
+def generate_report():
+
+    if session.get("role") != "company":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    company = Company.query.filter_by(
+        user_id=session.get("user_id")
+    ).first()
+
+    task = generate_company_report.delay(company.id)
+
+    return jsonify({
+        "message": "Report generation started",
+        "task_id": task.id
+    }), 202
+
+
+
+
+@company_bp.route("/send-reminders", methods=["POST"])
+def reminders():
+
+    if session.get("role") != "company":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    task = send_interview_reminders.delay()
+
+    return jsonify({
+        "message": "Interview reminders started",
+        "task_id": task.id
+    }), 202
