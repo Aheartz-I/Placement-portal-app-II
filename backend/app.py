@@ -8,9 +8,13 @@ from routes.student import student_bp
 
 from tasks import test_task
 
+from cache_config import cache
+
 app = Flask(__name__)
 
 app.config.from_object(Config)
+
+cache.init_app(app)
 
 db.init_app(app)
 

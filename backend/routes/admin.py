@@ -7,6 +7,7 @@ from models.application import Application
 from sqlalchemy import or_
 from models import db
 
+from cache_config import cache
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -56,6 +57,7 @@ def get_companies():
 
 
 @admin_bp.route("/companies/search", methods=["GET"])
+@cache.cached(timeout=60)
 def search_companies():
 
     if session.get("role") != "admin":
@@ -113,6 +115,7 @@ def get_students():
 
 
 @admin_bp.route("/students/search", methods=["GET"])
+@cache.cached(timeout=60)
 def search_students():
 
     if session.get("role") != "admin":
@@ -159,6 +162,8 @@ def blacklist_company(company_id):
     company.is_blacklisted = True
 
     db.session.commit()
+
+    cache.clear()
 
     return jsonify({
         "message": "Company blacklisted successfully"
@@ -230,6 +235,8 @@ def delete_company(company_id):
 
     db.session.commit()
 
+    cache.clear()
+
     return jsonify({
         "message": "Company removed successfully"
     }), 200
@@ -252,6 +259,8 @@ def delete_job(job_id):
 
     db.session.commit()
 
+    cache.clear()
+
     return jsonify({
         "message": "Job removed successfully"
     }), 200
@@ -273,6 +282,8 @@ def deactivate_student(student_id):
     student.user.is_active = False
 
     db.session.commit()
+
+    cache.clear()
 
     return jsonify({
         "message": "Student deactivated successfully"

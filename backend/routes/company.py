@@ -13,6 +13,8 @@ from tasks import (
     send_interview_reminders
 )
 
+from cache_config import cache
+
 company_bp = Blueprint("company", __name__)
 
 @company_bp.route("/dashboard", methods=["GET"])
@@ -86,6 +88,8 @@ def create_job():
 
     db.session.commit()
 
+    cache.clear()
+
     return jsonify({
         "message": "Job created successfully"
     }), 201
@@ -94,6 +98,7 @@ def create_job():
 
 
 @company_bp.route("/jobs", methods=["GET"])
+@cache.cached(timeout=60)
 def view_jobs():
 
     if session.get("role") != "company":
@@ -147,6 +152,8 @@ def update_job_status(job_id):
     job.status = data.get("status")
 
     db.session.commit()
+
+    cache.clear()
 
     return jsonify({
         "message": "Job status updated successfully"

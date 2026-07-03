@@ -11,6 +11,7 @@ from sqlalchemy import or_
 
 from tasks import export_student_history
 
+from cache_config import cache
 
 student_bp = Blueprint("student", __name__)
 
@@ -68,6 +69,7 @@ def update_profile():
 
 
 @student_bp.route("/jobs", methods=["GET"])
+@cache.cached(timeout=60)
 def view_jobs():
 
     if session.get("role") != "student":
