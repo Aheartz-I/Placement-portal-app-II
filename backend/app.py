@@ -10,13 +10,30 @@ from tasks import test_task
 
 from cache_config import cache
 
+from flask_cors import CORS
+
+from mail import mail
+
 app = Flask(__name__)
 
+CORS(
+    app,
+    supports_credentials=True,
+    origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+        ]
+)
+
 app.config.from_object(Config)
+
+
 
 cache.init_app(app)
 
 db.init_app(app)
+
+mail.init_app(app)
 
 app.register_blueprint(auth_bp, url_prefix="/auth")
 

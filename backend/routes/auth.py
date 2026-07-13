@@ -37,11 +37,12 @@ def register_student():
     student = Student(
         user_id=user.id,
         full_name=data.get("full_name"),
-        branch=data.get("branch"),
-        cgpa=data.get("cgpa"),
-        current_year=data.get("current_year"),
-        phone=data.get("phone"),
-        skills=data.get("skills"),
+
+        branch="",
+        cgpa=0,
+        current_year="",
+        phone="",
+        skills="",
         resume=""
     )
 
@@ -74,10 +75,11 @@ def register_company():
     company = Company(
         user_id=user.id,
         company_name=data.get("company_name"),
-        industry=data.get("industry"),
-        location=data.get("location"),
-        website=data.get("website"),
-        hr_contact=data.get("hr_contact"),
+
+        industry="",
+        location="",
+        website="",
+        hr_contact="",
 
         approval_status=False,
         is_blacklisted=False
@@ -141,6 +143,9 @@ def login():
 
         company = Company.query.filter_by(user_id=user.id).first()
 
+        print(company.approval_status)
+        print(company.is_blacklisted)
+
         if company.is_blacklisted:
             return jsonify({
                 "message": "Company account is blacklisted"
@@ -159,22 +164,11 @@ def login():
     return jsonify({"message": "Unknown user role"}), 400
 
 
+@auth_bp.route("/logout", methods=["POST"])
+def logout():
 
-@auth_bp.route("/admin/approve-company/<int:company_id>", methods=["PUT"])
-def approve_company(company_id):
-
-    if session.get("role") != "admin":
-        return jsonify({"message": "Unauthorized"}), 403
-
-    company = Company.query.get(company_id)
-
-    if not company:
-        return jsonify({"message": "Company not found"}), 404
-
-    company.approval_status = True
-
-    db.session.commit()
+    session.clear()
 
     return jsonify({
-        "message": "Company approved successfully"
+        "message": "Logged out successfully"
     }), 200

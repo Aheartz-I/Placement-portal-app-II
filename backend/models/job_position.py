@@ -13,9 +13,16 @@ class JobPosition(db.Model):
         nullable=False
     )
 
+    drive_name = db.Column(
+        db.String(150),
+        nullable=False
+    )
+
     title = db.Column(db.String(100), nullable=False)
 
-    description = db.Column(db.Text, nullable=False)
+    description = db.Column(db.Text)
+
+    eligibility_criteria = db.Column(db.Text)
 
     salary = db.Column(db.Float)
 
@@ -25,11 +32,25 @@ class JobPosition(db.Model):
 
     application_deadline = db.Column(db.Date)
 
-    status = db.Column(db.String(20), default="Pending")
+    status = db.Column(
+        db.String(20),
+        default="Pending"
+    )
 
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    approval_status = db.Column(
+        db.Boolean,
+        default=False
+    )
 
-    company = db.relationship("Company", backref="job_positions")
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow
+    )
+
+    company = db.relationship(
+        "Company",
+        backref="job_positions"
+    )
 
     def __repr__(self):
         return f"<JobPosition {self.title}>"

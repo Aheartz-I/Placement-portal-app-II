@@ -13,6 +13,9 @@ from tasks import export_student_history
 
 from cache_config import cache
 
+from flask import send_file
+import os
+
 student_bp = Blueprint("student", __name__)
 
 
@@ -34,7 +37,12 @@ def dashboard():
         "student_name": student.full_name,
         "branch": student.branch,
         "cgpa": student.cgpa,
+        "current_year": student.current_year,
+        "phone": student.phone,
         "skills": student.skills,
+        "education": student.education,
+        "experience": student.experience,
+        "resume": student.resume,
         "total_applications": total_applications
     }), 200
 
@@ -52,13 +60,13 @@ def update_profile():
 
     data = request.get_json()
 
-    student.education = data.get("education", student.education)
+    student.full_name = data.get("full_name", student.full_name)
+
+    student.branch = data.get("branch", student.branch)
+
+    student.cgpa = data.get("cgpa", student.cgpa)
 
     student.skills = data.get("skills", student.skills)
-
-    student.experience = data.get("experience", student.experience)
-
-    student.resume = data.get("resume", student.resume)
 
     db.session.commit()
 
@@ -80,6 +88,7 @@ def view_jobs():
         .join(Company)
         .filter(
             JobPosition.status == "Active",
+            JobPosition.approval_status == True,
             Company.approval_status == True
         )
         .all()
@@ -90,12 +99,12 @@ def view_jobs():
     for job in jobs:
         job_list.append({
             "id": job.id,
+            "drive_name": job.drive_name,
             "title": job.title,
-            "description": job.description,
+            "company": job.company.company_name,
             "salary": job.salary,
-            "skills_required": job.skills_required,
             "location": job.location,
-            "company_id": job.company_id
+            "deadline": job.application_deadline
         })
 
     return jsonify(job_list), 200
@@ -126,12 +135,12 @@ def search_jobs():
     for job in jobs:
         job_list.append({
             "id": job.id,
+            "drive_name": job.drive_name,
             "title": job.title,
-            "description": job.description,
+            "company": job.company.company_name,
             "salary": job.salary,
-            "skills_required": job.skills_required,
             "location": job.location,
-            "company_id": job.company_id
+            "deadline": job.application_deadline
         })
 
     return jsonify(job_list), 200
@@ -151,6 +160,26 @@ def apply_job(job_id):
     job = JobPosition.query.get(job_id)
 
     company = Company.query.get(job.company_id)
+
+    
+    if not job.approval_status:
+        return jsonify({
+            "message": "This placement drive has not been approved by the admin."
+        }), 403
+
+
+    
+    if job.status != "Active":
+        return jsonify({
+            "message": "This placement drive is closed."
+        }), 403
+
+
+    
+    if not company.approval_status:
+        return jsonify({
+            "message": "This company is not approved."
+        }), 403
 
     if not company.approval_status:
         return jsonify({
@@ -205,10 +234,19 @@ def my_applications():
     for application in applications:
 
         application_list.append({
+
             "id": application.id,
-            "job_position_id": application.job_position_id,
+
+            "drive_name": application.job_position.drive_name,
+
+            "job_title": application.job_position.title,
+
+            "company": application.job_position.company.company_name,
+
             "status": application.status,
+
             "application_date": application.application_date
+
         })
 
     return jsonify(application_list), 200
@@ -231,3 +269,21 @@ def export_history():
         "message": "Export started successfully",
         "task_id": task.id
     }), 202
+
+
+@student_bp.route("/export/download")
+def download_export():
+
+    if session.get("role") != "student":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    student = Student.query.filter_by(
+        user_id=session.get("user_id")
+    ).first()
+
+    filename = f"exports/student_{student.id}_history.csv"
+
+    return send_file(
+        filename,
+        as_attachment=True
+    )

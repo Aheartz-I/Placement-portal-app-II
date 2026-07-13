@@ -10,10 +10,15 @@ from models import db
 from tasks import ( 
     export_company_applications, 
     generate_company_report,
-    send_interview_reminders
+    send_deadline_reminders
 )
 
 from cache_config import cache
+
+from datetime import datetime
+
+from flask import send_file
+import os
 
 company_bp = Blueprint("company", __name__)
 
@@ -26,6 +31,9 @@ def dashboard():
     company = Company.query.filter_by(
         user_id=session.get("user_id")
     ).first()
+
+    print(company)
+    print(company.company_name)
 
     total_jobs = JobPosition.query.filter_by(
         company_id=company.id
@@ -40,9 +48,66 @@ def dashboard():
     ).count()
 
     return jsonify({
+
         "company_name": company.company_name,
+
+        "industry": company.industry,
+
+        "location": company.location,
+
+        "website": company.website,
+
+        "hr_contact": company.hr_contact,
+
         "total_jobs": total_jobs,
+
         "total_applications": total_applications
+
+    }), 200
+
+
+
+@company_bp.route("/profile", methods=["PUT"])
+def update_profile():
+
+    if session.get("role") != "company":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    company = Company.query.filter_by(
+        user_id=session.get("user_id")
+    ).first()
+
+    data = request.get_json()
+
+    company.company_name = data.get(
+        "company_name",
+        company.company_name
+    )
+
+    company.industry = data.get(
+        "industry",
+        company.industry
+    )
+
+    company.location = data.get(
+        "location",
+        company.location
+    )
+
+    company.website = data.get(
+        "website",
+        company.website
+    )
+
+    company.hr_contact = data.get(
+        "hr_contact",
+        company.hr_contact
+    )
+
+    db.session.commit()
+
+    return jsonify({
+        "message": "Profile updated successfully"
     }), 200
 
 
@@ -66,21 +131,34 @@ def create_job():
 
     data = request.get_json()
 
+    deadline = datetime.strptime(
+        data.get("application_deadline"),
+        "%Y-%m-%d"
+    ).date()
+
     job = JobPosition(
 
         company_id=company.id,
+
+        drive_name=data.get("drive_name"),
 
         title=data.get("title"),
 
         description=data.get("description"),
 
-        salary=data.get("salary"),
+        eligibility_criteria=data.get("eligibility_criteria"),
 
-        skills_required=data.get("skills_required"),
+        salary=data.get("salary"),
 
         location=data.get("location"),
 
-        status="Active"
+        skills_required=data.get("skills_required"),
+
+        application_deadline=deadline,
+
+        status="Pending",
+
+        approval_status=False
 
     )
 
@@ -115,14 +193,37 @@ def view_jobs():
     job_list = []
 
     for job in jobs:
+
+        application_count = Application.query.filter_by(
+            job_position_id=job.id
+        ).count()
+
         job_list.append({
+
             "id": job.id,
+
+            "drive_name": job.drive_name,
+
             "title": job.title,
+
             "description": job.description,
+
+            "eligibility_criteria": job.eligibility_criteria,
+
             "salary": job.salary,
-            "skills_required": job.skills_required,
+
             "location": job.location,
-            "status": job.status
+
+            "skills_required": job.skills_required,
+
+            "application_deadline": job.application_deadline,
+
+            "status": job.status,
+
+            "approval_status": job.approval_status,
+
+            "application_count": application_count
+
         })
 
     return jsonify(job_list), 200
@@ -194,6 +295,55 @@ def view_applications():
     return jsonify(application_list), 200
 
 
+
+@company_bp.route("/jobs/<int:job_id>/applications", methods=["GET"])
+def view_job_applications(job_id):
+
+    if session.get("role") != "company":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    company = Company.query.filter_by(
+        user_id=session.get("user_id")
+    ).first()
+
+
+    job = JobPosition.query.filter_by(
+        id=job_id,
+        company_id=company.id
+    ).first()
+
+    if job is None:
+        return jsonify({
+            "message": "Placement Drive not found"
+        }), 404
+
+    applications = Application.query.filter_by(
+        job_position_id=job.id
+    ).all()
+
+    application_list = []
+
+    for application in applications:
+
+        application_list.append({
+
+            "application_id": application.id,
+
+            "student_name": application.student.full_name,
+
+            "branch": application.student.branch,
+
+            "cgpa": application.student.cgpa,
+
+            "skills": application.student.skills,
+
+            "status": application.status,
+
+            "applied_on": application.application_date
+
+        })
+
+    return jsonify(application_list), 200
 
 
 @company_bp.route("/applications/<int:application_id>", methods=["PUT"])
@@ -304,9 +454,93 @@ def reminders():
     if session.get("role") != "company":
         return jsonify({"message": "Unauthorized"}), 403
 
-    task = send_interview_reminders.delay()
+    task = send_deadline_reminders.delay()
 
     return jsonify({
         "message": "Interview reminders started",
         "task_id": task.id
     }), 202
+
+
+
+@company_bp.route("/report/download", methods=["GET"])
+def download_report():
+
+    if session.get("role") != "company":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    company = Company.query.filter_by(
+        user_id=session.get("user_id")
+    ).first()
+
+    filename = f"exports/company_{company.id}_report.html"
+
+    if not os.path.exists(filename):
+        return jsonify({"message": "Report not ready"}), 404
+
+    return send_file(
+        filename,
+        as_attachment=True
+    )
+
+
+
+@company_bp.route("/jobs/close/<int:job_id>", methods=["PUT"])
+def close_job(job_id):
+
+    if session.get("role") != "company":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    company = Company.query.filter_by(
+        user_id=session.get("user_id")
+    ).first()
+
+    job = JobPosition.query.filter_by(
+        id=job_id,
+        company_id=company.id
+    ).first()
+
+    if job is None:
+        return jsonify({"message": "Placement Drive not found"}), 404
+
+    job.status = "Closed"
+
+    db.session.commit()
+
+    cache.clear()
+
+    return jsonify({
+        "message": "Placement Drive closed successfully"
+    }), 200
+
+
+
+@company_bp.route("/jobs/open/<int:job_id>", methods=["PUT"])
+def open_job(job_id):
+
+    if session.get("role") != "company":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    company = Company.query.filter_by(
+        user_id=session.get("user_id")
+    ).first()
+
+    job = JobPosition.query.filter_by(
+        id=job_id,
+        company_id=company.id
+    ).first()
+
+    if job is None:
+        return jsonify({
+            "message": "Placement Drive not found"
+        }), 404
+
+    job.status = "Active"
+
+    db.session.commit()
+
+    cache.clear()
+
+    return jsonify({
+        "message": "Placement Drive reopened successfully"
+    }), 200
