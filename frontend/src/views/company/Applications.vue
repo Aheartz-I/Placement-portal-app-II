@@ -16,6 +16,7 @@
                 <th>Branch</th>
                 <th>CGPA</th>
                 <th>Skills</th>
+                <th>Resume</th>
                 <th>Status</th>
                 <th>Action</th>
 
@@ -37,6 +38,17 @@
                 <td>{{ application.cgpa }}</td>
 
                 <td>{{ application.skills }}</td>
+
+                <td>
+
+                    <button
+                        class="btn btn-primary btn-sm"
+                        @click="downloadResume(application.student_id)"
+                    >
+                        Download
+                    </button>
+
+                </td>
 
                 <td>{{ application.status }}</td>
 
@@ -108,6 +120,39 @@ async function updateStatus(application){
     );
 
 }
+
+
+async function downloadResume(studentId) {
+
+    try {
+
+        const response = await api.get(
+            "/company/resume/" + studentId,
+            {
+                responseType: "blob"
+            }
+        );
+
+        const url = window.URL.createObjectURL(response.data);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+
+        link.download = "Resume.pdf";
+
+        link.click();
+
+    }
+
+    catch {
+
+        alert("Resume not uploaded.");
+
+    }
+
+}
+
 
 onMounted(loadApplications);
 

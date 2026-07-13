@@ -20,3 +20,5 @@ class Config:
     MAIL_USERNAME = None
     MAIL_PASSWORD = None
     MAIL_DEFAULT_SENDER = "placement.portal@iitm.local"
+
+    UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads", "resumes")

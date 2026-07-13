@@ -3,8 +3,7 @@ from flask import Blueprint, jsonify, session, request
 from models.company import Company
 from models.job_position import JobPosition
 from models.application import Application
-
-from flask import request
+from models.student import Student
 from models import db
 
 from tasks import ( 
@@ -19,6 +18,9 @@ from datetime import datetime
 
 from flask import send_file
 import os
+from config import Config
+
+
 
 company_bp = Blueprint("company", __name__)
 
@@ -329,6 +331,8 @@ def view_job_applications(job_id):
 
             "application_id": application.id,
 
+            "student_id": application.student.id,
+
             "student_name": application.student.full_name,
 
             "branch": application.student.branch,
@@ -544,3 +548,36 @@ def open_job(job_id):
     return jsonify({
         "message": "Placement Drive reopened successfully"
     }), 200
+
+
+@company_bp.route("/resume/<int:student_id>", methods=["GET"])
+def download_student_resume(student_id):
+
+    if session.get("role") != "company":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    student = Student.query.get(student_id)
+
+    print("Student ID received:", student_id)
+
+    if student:
+        print("Student Name:", student.full_name)
+        print("Resume:", student.resume)
+
+    if student is None:
+        return jsonify({
+            "message": "Student not found"
+        }), 404
+
+    if not student.resume:
+        return jsonify({
+            "message": "Resume not uploaded"
+        }), 404
+
+    return send_file(
+        os.path.join(
+            Config.UPLOAD_FOLDER,
+            student.resume
+        ),
+        as_attachment=True
+    )

@@ -1,20 +1,19 @@
-from flask import Blueprint, jsonify, session
+from flask import Blueprint, jsonify, session, request, send_file
 
 from models.student import Student
 from models.application import Application
 from models.job_position import JobPosition
 from models.company import Company
-
-from flask import Blueprint, jsonify, session, request
 from models import db
+
 from sqlalchemy import or_
 
 from tasks import export_student_history
-
 from cache_config import cache
 
-from flask import send_file
 import os
+from werkzeug.utils import secure_filename
+from config import Config
 
 student_bp = Blueprint("student", __name__)
 
@@ -58,15 +57,40 @@ def update_profile():
         user_id=session.get("user_id")
     ).first()
 
-    data = request.get_json()
+    student.full_name = request.form.get(
+        "full_name",
+        student.full_name
+    )
 
-    student.full_name = data.get("full_name", student.full_name)
+    student.branch = request.form.get(
+        "branch",
+        student.branch
+    )
 
-    student.branch = data.get("branch", student.branch)
+    student.cgpa = request.form.get(
+        "cgpa",
+        student.cgpa
+    )
 
-    student.cgpa = data.get("cgpa", student.cgpa)
+    student.skills = request.form.get(
+        "skills",
+        student.skills
+    )
 
-    student.skills = data.get("skills", student.skills)
+    resume = request.files.get("resume")
+
+    if resume:
+
+        filename = secure_filename(resume.filename)
+
+        resume.save(
+            os.path.join(
+                Config.UPLOAD_FOLDER,
+                filename
+            )
+        )
+
+        student.resume = filename
 
     db.session.commit()
 
@@ -74,6 +98,29 @@ def update_profile():
         "message": "Profile updated successfully"
     }), 200
 
+
+@student_bp.route("/resume", methods=["GET"])
+def download_resume():
+
+    if session.get("role") != "student":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    student = Student.query.filter_by(
+        user_id=session.get("user_id")
+    ).first()
+
+    if not student.resume:
+        return jsonify({
+            "message": "Resume not uploaded"
+        }), 404
+
+    return send_file(
+        os.path.join(
+            Config.UPLOAD_FOLDER,
+            student.resume
+        ),
+        as_attachment=True
+    )
 
 
 @student_bp.route("/jobs", methods=["GET"])

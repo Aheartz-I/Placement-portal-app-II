@@ -20,6 +20,8 @@ const student = ref({
 
 });
 
+const resume = ref(null)
+
 async function loadProfile(){
 
     const response = await api.get("/student/dashboard");
@@ -34,13 +36,44 @@ async function loadProfile(){
 
 }
 
-async function saveProfile(){
 
-    await api.put("/student/profile", student.value);
+function selectResume(event) {
 
-    alert("Profile updated successfully");
+    resume.value = event.target.files[0]
 
-    router.push("/student/dashboard");
+}
+
+async function saveProfile() {
+
+    const formData = new FormData()
+
+    formData.append("full_name", student.value.full_name)
+
+    formData.append("branch", student.value.branch)
+
+    formData.append("cgpa", student.value.cgpa)
+
+    formData.append("skills", student.value.skills)
+
+    if (resume.value) {
+
+        formData.append("resume", resume.value)
+
+    }
+
+    await api.put(
+        "/student/profile",
+        formData,
+        {
+            headers: {
+                "Content-Type": "multipart/form-data"
+            }
+        }
+    )
+
+    alert("Profile updated successfully")
+
+    router.push("/student/dashboard")
 
 }
 
@@ -115,6 +148,23 @@ onMounted(loadProfile);
 
             </div>
 
+
+            <div class="mb-4">
+
+                <label class="form-label">
+
+                    Resume (PDF)
+
+                </label>
+
+                <input
+                    type="file"
+                    class="form-control"
+                    accept=".pdf"
+                    @change="selectResume"
+                >
+
+            </div>
 
             <button
                 class="btn btn-primary"
