@@ -555,6 +555,7 @@ async function searchCompanies() {
 
 }
 
+
 async function searchStudents() {
 
     const response = await api.get(

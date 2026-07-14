@@ -59,7 +59,6 @@ def get_companies():
 
 
 @admin_bp.route("/companies/search", methods=["GET"])
-@cache.cached(timeout=60)
 def search_companies():
 
     if session.get("role") != "admin":
@@ -120,7 +119,6 @@ def get_students():
 
 
 @admin_bp.route("/students/search", methods=["GET"])
-@cache.cached(timeout=60)
 def search_students():
 
     if session.get("role") != "admin":
@@ -147,7 +145,9 @@ def search_students():
             "cgpa": student.cgpa,
             "current_year": student.current_year,
             "phone": student.phone,
-            "skills": student.skills
+            "skills": student.skills,
+            "is_active": student.user.is_active
+            
         })
 
     return jsonify(student_list), 200
